@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lapor Sampah Makassar</title>
+<meta name="description" content="WebGIS partisipatif untuk melaporkan dan memantau sebaran sampah liar di Kota Makassar.">
+<meta name="theme-color" content="#053229">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Palet: Peacock #053229 · Spruce #355E58 · Sapphire #72B0AB · Arctic #BCDDDC · Lace #FFEDD1
+   Bubblegum #FDC1B4 · Ballet Slipper #FE9179 · Sage #CFB97E · Pistachio #B89D47 */
+:root{color-scheme:light dark;
+--peacock:#053229;--spruce:#355E58;--sapphire:#72B0AB;--arctic:#BCDDDC;--lace:#FFEDD1;--bubble:#FDC1B4;--ballet:#FE9179;--sage:#CFB97E;--pista:#B89D47;
+--bg:light-dark(#FFF8EC,#06261f);--card:light-dark(#ffffff,#0b3229);--ink:light-dark(#053229,#FFEDD1);--mute:light-dark(#4c6b66,#a9c6c2);--line:light-dark(#e6dcc8,#1f4a41);--soft:light-dark(#FFEDD1,#0f3b31);--sea:light-dark(#BCDDDC,#0b3b36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ballet);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--peacock);color:var(--lace);padding:20px clamp(16px,3vw,32px) 18px}
+.hd{max-width:1500px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 36px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.01em}
+header p{margin:8px 0 0;color:var(--arctic);font-size:15px;max-width:60ch}
+.kpi{display:flex;flex-wrap:wrap;gap:8px 30px}
+.kpi div{display:flex;flex-direction:column}
+.kpi b{font:700 32px/1 Fraunces,Georgia,serif}
+.kpi span{font-size:13px;font-weight:500;color:var(--arctic)}
+.kpi .hot b{color:var(--ballet)}
+@media(max-width:600px){.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}.kpi b{font-size:26px}.kpi span{font-size:12px;line-height:1.25}}
+.demo{background:var(--bubble);color:var(--peacock);font-size:14px;font-weight:600;text-align:center;padding:8px 16px}
+.demo[hidden]{display:none}
+</style>
+<header>
+  <div class="hd">
+    <div>
+      <h1>Lapor Sampah Makassar</h1>
+      <p>Lihat tumpukan sampah liar? Tandai lokasinya di peta, tambahkan foto, dan pantau sampai wilayah itu bersih.</p>
+    </div>
+    <div class="kpi" aria-live="polite">
+      <div><b id="k-total">0</b><span>laporan</span></div>
+      <div class="hot"><b id="k-open">0</b><span>belum bersih</span></div>
+      <div><b id="k-done">0</b><span>sudah bersih</span></div>
+      <div><b id="k-kel">0</b><span>kelurahan terdampak</span></div>
+    </div>
+  </div>
+</header>
+<div class="demo" id="demo" hidden>Mode demo: laporan hanya tersimpan di browser ini. Isi config.js dengan kunci Supabase agar laporan tersimpan bersama.</div>
+
+<style>
+main{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:calc(100vh - 150px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.mapw{position:relative;min-height:580px}
+#map{position:absolute;inset:0}
+@media(max-width:900px){.mapw{height:64vh;min-height:430px}}
+.leaflet-container{background:var(--sea);font-family:inherit}
+.ctl{position:absolute;z-index:500;background:var(--card);border-radius:12px;box-shadow:0 2px 12px #05322933;padding:4px;display:flex;gap:2px}
+.ctl button{border:0;background:none;padding:8px 12px;border-radius:9px;min-height:40px;font-size:14px;font-weight:600;color:var(--mute)}
+.ctl button[aria-pressed=true]{background:var(--spruce);color:var(--lace)}
+.modes{top:12px;left:56px;flex-wrap:wrap;max-width:calc(100% - 120px)}
+.tools{top:12px;right:12px;flex-direction:column}
+.tools button{display:flex;align-items:center;gap:6px;justify-content:flex-start;color:var(--ink)}
+.tools svg{width:18px;height:18px;flex:none}
+.bm{position:absolute;z-index:600;top:112px;right:12px;background:var(--card);border-radius:12px;box-shadow:0 4px 18px #05322940;padding:8px;width:230px;display:grid;gap:2px}
+.bm[hidden]{display:none}
+.bm b{font-size:13px;padding:4px 8px;color:var(--mute);font-weight:600}
+.bm button{border:0;background:none;text-align:left;padding:10px;border-radius:8px;font-size:14px;font-weight:600;min-height:42px}
+.bm button[aria-pressed=true]{background:var(--soft);color:var(--spruce)}
+:root[data-theme=dark] .bm button[aria-pressed=true]{color:var(--arctic)}
+.legend{position:absolute;z-index:500;left:12px;bottom:26px;background:var(--card);border-radius:12px;box-shadow:0 2px 12px #05322933;padding:10px 12px;font-size:13px;max-width:240px}
+.legend b{font-weight:700}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff}
+.legend .ramp{height:10px;border-radius:5px;margin:6px 0 2px}
+.legend .rl{display:flex;justify-content:space-between;color:var(--mute)}
+.hint{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:26px;background:var(--ballet);color:var(--peacock);border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700;box-shadow:0 2px 12px #05322933;display:none}
+.picking .hint{display:block}
+.picking #map{cursor:crosshair}
+@media(max-width:600px){.modes{left:52px;top:10px;max-width:calc(100% - 110px)}.ctl button{padding:6px 8px;font-size:13px;min-height:36px}.tools{top:10px;right:10px}.tools span{display:none}.bm{top:96px;right:10px}.hint{left:auto;right:10px;transform:none;bottom:12px;font-size:13px;max-width:52%}.legend{bottom:12px;left:10px;font-size:12px;padding:8px 10px;max-width:46%}}
+.leaflet-tooltip.kt{background:var(--card);color:var(--ink);border:0;box-shadow:0 1px 6px #05322933;font-family:inherit;font-size:13px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.45;width:262px!important}
+.leaflet-control-attribution{font-size:11px}
+.pp img{width:100%;border-radius:8px;display:block;margin:0 0 8px;max-height:200px;object-fit:cover;background:var(--line)}
+.pp h3{font-size:17px;font-weight:700;margin:6px 0 2px}
+.pp .m{color:var(--mute);font-size:13px}
+.pp dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0}
+.pp dt{color:var(--mute)}.pp dd{margin:0}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.adm{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;gap:6px}
+.adm select,.adm input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.row{display:flex;gap:6px}
+.adm button{flex:1;min-height:40px;border-radius:8px;font-weight:700;font-size:14px}
+.b-pri{background:var(--spruce);color:var(--lace);border:0}
+.b-del{background:none;border:1.5px solid #c0533d;color:#c0533d}
+</style>
+<main>
+<section class="mapw" id="mapw" aria-label="Peta laporan">
+  <div id="map"></div>
+  <div class="ctl modes" role="group" aria-label="Tampilan peta">
+    <button data-mode="titik" aria-pressed="true">Titik laporan</button>
+    <button data-mode="panas" aria-pressed="false">Peta panas</button>
+    <button data-mode="kel" aria-pressed="false">Per kelurahan</button>
+  </div>
+  <div class="ctl tools">
+    <button id="bmBtn" aria-expanded="false" aria-controls="bm" title="Ganti peta dasar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg><span>Peta dasar</span></button>
+    <button id="gpsBtn" title="Gunakan lokasi saya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Lokasi saya</span></button>
+  </div>
+  <div class="bm" id="bm" hidden role="group" aria-label="Pilihan peta dasar"><b>Peta dasar</b></div>
+  <div class="hint" id="hint">Klik peta di lokasi sampah</div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<style>
+aside{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;max-height:calc(100vh - 150px);position:sticky;top:0}
+@media(max-width:900px){aside{max-height:none;position:static;border-left:0}}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:14px 6px;font-weight:700;font-size:15px;color:var(--mute);border-bottom:3px solid transparent;min-height:50px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ballet)}
+.pane{padding:16px 18px 24px;overflow-y:auto;flex:1}
+.pane[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin:0}
+.warn{background:var(--bubble);color:var(--peacock);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500;margin:0 0 12px}
+.warn[hidden]{display:none}
+.t{display:block;font-weight:700;font-size:14px;margin:18px 0 7px}
+.t:first-of-type{margin-top:4px}
+.loc{display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px dashed var(--sage);border-radius:12px}
+.loc.ok{border-style:solid;border-color:var(--spruce);background:var(--soft)}
+.loc b{display:block;font-weight:700}
+.loc .bt{margin-left:auto;display:flex;flex-direction:column;gap:4px;flex:none}
+.loc button{min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-weight:600;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:500;min-height:40px}
+.chips button[aria-pressed=true]{background:var(--spruce);color:var(--lace);border-color:var(--spruce);font-weight:600}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.photo{display:flex;gap:10px;align-items:center}
+.photo img{width:72px;height:72px;object-fit:cover;border-radius:8px;display:none}
+.photo label{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.photo input{position:absolute;opacity:0;width:1px;height:1px}
+.photo .x{border:0;background:none;color:var(--mute);font-size:13px;display:none}
+.send{margin-top:20px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ballet);color:var(--peacock);font-weight:800;font-size:17px}
+.send:hover{background:#ff8166}
+.send:disabled{opacity:.55;cursor:not-allowed}
+.msg{margin:10px 0 0;font-size:14px;font-weight:600}
+.msg.err{color:#c0533d}.msg.ok{color:var(--spruce)}
+:root[data-theme=dark] .msg.ok{color:var(--sapphire)}
+</style>
+<aside>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-lapor" aria-selected="true" aria-controls="p-lapor">Lapor</button>
+    <button role="tab" id="t-daftar" aria-selected="false" aria-controls="p-daftar">Daftar</button>
+    <button role="tab" id="t-stat" aria-selected="false" aria-controls="p-stat">Statistik</button>
+  </div>
+
+  <form class="pane" id="p-lapor" role="tabpanel" aria-labelledby="t-lapor" novalidate>
+    <p class="warn" id="modeNote" hidden></p>
+    <span class="t">1. Lokasi</span>
+    <div class="loc" id="loc">
+      <div><b id="locT">Belum dipilih</b><span class="note" id="locS">Klik peta, atau pakai lokasi Anda saat ini</span></div>
+      <div class="bt"><button type="button" id="locBtn">Pilih di peta</button><button type="button" id="locGps">Lokasi saya</button></div>
+    </div>
+
+    <span class="t">2. Jenis sampah</span>
+    <div class="chips" id="cJenis"></div>
+    <span class="t">3. Perkiraan jumlah</span>
+    <div class="chips" id="cVol"></div>
+    <span class="t">4. Tipe lokasi</span>
+    <div class="chips" id="cTipe"></div>
+
+    <label class="t" for="ket">5. Keterangan <span class="note">(opsional)</span></label>
+    <textarea id="ket" rows="3" maxlength="400" placeholder="Contoh: di samping jembatan, sudah menumpuk sekitar seminggu"></textarea>
+
+    <span class="t">6. Foto <span class="note">(sangat disarankan)</span></span>
+    <div class="photo">
+      <img id="ph" alt="Pratinjau foto">
+      <label for="file">Ambil / pilih foto</label>
+      <input type="file" id="file" accept="image/*" capture="environment">
+      <button type="button" class="x" id="phX">Hapus</button>
+    </div>
+    <p class="note" style="margin-top:6px">Hindari memotret wajah orang atau pelat nomor kendaraan.</p>
+
+    <button class="send" id="send" type="submit">Kirim laporan</button>
+    <p class="msg" id="msg" role="status"></p>
+    <p class="note" style="margin-top:12px">Laporan tidak mencatat nama atau kontak Anda. Status awal "Dilaporkan" sampai diverifikasi pengelola.</p>
+  </form>
+
+<style>
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.filters select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;min-height:40px}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;width:100%}
+.item:hover{border-color:var(--sapphire)}
+.item .th{width:58px;height:58px;border-radius:8px;flex:none;background:var(--soft);display:grid;place-items:center;font-size:11px;color:var(--mute);overflow:hidden;text-align:center}
+.item .th img{width:100%;height:100%;object-fit:cover}
+.item b{display:block;font-size:15px;font-weight:700}
+.item .m{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:30px 10px;font-size:15px}
+.dl{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.dl button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--spruce);background:none;font-weight:700;font-size:14px;color:var(--ink)}
+.stat h2{font-size:19px;margin:22px 0 10px}
+.stat h2:first-child{margin-top:4px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.big div{background:var(--soft);border-radius:12px;padding:12px}
+.big b{font:700 28px/1.1 Fraunces,Georgia,serif;display:block}
+.big span{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:14px}
+.bar .tr{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.bar .fl{height:100%;border-radius:7px;background:var(--sapphire)}
+.bar .n{text-align:right;font-weight:700}
+.bar.hl .fl{background:var(--ballet)}
+</style>
+  <div class="pane" id="p-daftar" role="tabpanel" aria-labelledby="t-daftar" hidden>
+    <div class="filters">
+      <select id="fS" aria-label="Filter status"></select>
+      <select id="fJ" aria-label="Filter jenis"></select>
+      <select id="fK" aria-label="Filter kecamatan"></select>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="dl">
+      <button type="button" id="dGeo">Unduh GeoJSON</button>
+      <button type="button" id="dCsv">Unduh CSV</button>
+    </div>
+    <p class="note" style="margin-top:6px">Data unduhan mengikuti filter di atas dan bisa dibuka langsung di QGIS.</p>
+  </div>
+
+  <div class="pane stat" id="p-stat" role="tabpanel" aria-labelledby="t-stat" hidden>
+    <h2>Ringkasan</h2>
+    <div class="big">
+      <div><b id="s-done">0%</b><span>laporan sudah bersih</span></div>
+      <div><b id="s-vol">0 m³</b><span>perkiraan volume belum bersih</span></div>
+      <div><b id="s-week">0</b><span>laporan 7 hari terakhir</span></div>
+      <div><b id="s-time">–</b><span>rata-rata hari sampai bersih</span></div>
+    </div>
+    <h2>Laporan per kecamatan</h2><div class="bars" id="b-kec"></div>
+    <h2>Kelurahan paling sering dilaporkan</h2><div class="bars" id="b-kel"></div>
+    <h2>Jenis sampah</h2><div class="bars" id="b-jen"></div>
+    <h2>Tipe lokasi</h2><div class="bars" id="b-tip"></div>
+    <h2>Status penanganan</h2><div class="bars" id="b-sta"></div>
+  </div>
+</aside>
+</main>
+
+<style>
+footer{background:var(--peacock);color:var(--arctic);padding:18px clamp(16px,3vw,32px);font-size:13px}
+.ft{max-width:1500px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center}
+.ft p{margin:0;max-width:80ch}
+.ft a{color:var(--lace)}
+.ft .row button{background:none;border:1px solid var(--sapphire);color:var(--lace);border-radius:8px;padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(92vw,380px);background:var(--card);color:var(--ink);box-shadow:0 10px 40px #05322966}
+dialog::backdrop{background:#05322999}
+dialog h2{font-size:22px;margin-bottom:10px}
+dialog input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:4px 0 10px}
+dialog label{font-weight:600;font-size:14px}
+dialog .row button{flex:1;min-height:44px;border-radius:10px;font-weight:700}
+.b-sec{background:none;border:1px solid var(--line)}
+#qr{display:grid;place-items:center;background:#fff;padding:14px;border-radius:12px;margin:8px 0}
+</style>
+<footer>
+  <div class="ft">
+    <p>Batas kelurahan: Peta Dasar Edisi 2021 (disesuaikan), 15 kecamatan dan 153 kelurahan. Volume adalah perkiraan pelapor: kantong ±0,1 m³, gerobak ±0,5 m³, pick-up ±2 m³, truk ±6 m³.</p>
+    <div class="row">
+      <button type="button" id="qrBtn">QR code halaman</button>
+      <button type="button" id="admBtn">Masuk pengelola</button>
+    </div>
+  </div>
+</footer>
+
+<dialog id="dlgAdm">
+  <form id="admForm" method="dialog">
+    <h2 id="admTitle">Masuk pengelola</h2>
+    <div id="admIn">
+      <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username">
+      <label for="aPass">Kata sandi</label><input id="aPass" type="password" autocomplete="current-password">
+    </div>
+    <p class="note" id="admMsg" style="margin-bottom:10px">Akun pengelola dibuat oleh admin di Supabase.</p>
+    <div class="row"><button type="button" class="b-sec" id="admClose">Tutup</button><button type="submit" class="b-pri" id="admGo">Masuk</button></div>
+  </form>
+</dialog>
+<dialog id="dlgQr">
+  <h2>Ajak warga melapor</h2>
+  <p class="note">Cetak dan tempel QR ini di TPS, pos ronda, atau titik rawan sampah.</p>
+  <div id="qr"></div>
+  <p class="note" id="qrUrl" style="word-break:break-all"></p>
+  <div class="row" style="margin-top:10px"><button type="button" class="b-sec" id="qrClose">Tutup</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=(tag,props={},kids=[])=>{const e=document.createElement(tag);for(const k in props){if(k==='text')e.textContent=props[k];else if(k==='cls')e.className=props[k];else e.setAttribute(k,props[k])}kids.forEach(c=>c&&e.append(c));return e};
+const CFG=window.LAPOR_CONFIG||{};
+
+const JENIS=[['plastik','Plastik'],['organik','Organik / sisa makanan'],['campuran','Campuran'],['b3','B3 / elektronik'],['puing','Puing bangunan'],['lain','Lainnya']];
+const VOL=[['kantong','Beberapa kantong',0.1],['gerobak','Satu gerobak',0.5],['pickup','Satu pick-up',2],['truk','Satu truk atau lebih',6]];
+const TIPE=[['jalan','Pinggir jalan'],['kanal','Kanal / sungai'],['pantai','Pantai / pesisir'],['lahan','Lahan kosong'],['pasar','Pasar'],['mukim','Gang / permukiman']];
+// [label, warna isi, warna teks badge]
+const ST={baru:['Dilaporkan','#FE9179','#053229'],verif:['Diverifikasi','#B89D47','#053229'],proses:['Sedang ditangani','#72B0AB','#053229'],selesai:['Sudah bersih','#355E58','#FFEDD1'],tolak:['Ditolak / duplikat','#9DAFAC','#053229']};
+const OPEN=['baru','verif','proses'];
+const lab=(arr,k)=>(arr.find(a=>a[0]===k)||[,k||'-'])[1];
+const volM3=k=>(VOL.find(v=>v[0]===k)||[,,0])[2];
+
+/* ---------- peta dasar (semua gratis, atribusi wajib) ---------- */
+const OSM='&copy; <a href="https://www.openstreetmap.org/copyright">Kontributor OpenStreetMap</a>';
+const BASES={
+  terang:{n:'Terang (CARTO Positron)',l:()=>[L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:OSM+' &copy; <a href="https://carto.com/attributions">CARTO</a>'})]},
+  osm:{n:'Jalan (OpenStreetMap)',l:()=>[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:OSM})]},
+  citra:{n:'Citra satelit (Esri)',dark:true,l:()=>[
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:19,attribution:'Citra: Esri, Maxar, Earthstar Geographics, dan GIS User Community | <a href="https://www.esri.com">Powered by Esri</a>'}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Label: Esri, HERE, Garmin, &copy; OpenStreetMap'}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]},
+  topo:{n:'Topografi (OpenTopoMap)',l:()=>[L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:17,attribution:OSM+', SRTM | Gaya: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'})]},
+  polos:{n:'Tanpa peta dasar',l:()=>[]}
+};
+let baseKey='terang', baseLayers=[];
+try{const b=localStorage.getItem('lapor-basemap');if(BASES[b])baseKey=b}catch{}
+
+/* ---------- state ---------- */
+let KEL=null, reports=[], isAdmin=false, store=null;
+const draft={lat:null,lng:null,kel:null,kec:null,jenis:null,vol:null,tipe:null,blob:null};
+let mode='titik', picking=false;
+
+/* ---------- peta ---------- */
+const HOME=[[-5.232,119.395],[-5.04,119.545]];
+const map=L.map('map',{zoomSnap:.5,minZoom:10,maxZoom:19}).fitBounds(HOME);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+const mapRO=new ResizeObserver(()=>map.invalidateSize());mapRO.observe($('#map'));
+requestAnimationFrame(()=>{map.invalidateSize();map.fitBounds(HOME,{padding:[10,10]})});
+map.createPane('kel').style.zIndex=350;
+const repLayer=L.layerGroup().addTo(map);
+let kelLayer=null, heat=null, draftMk=null, meMk=null;
+
+function setBase(k){
+  baseLayers.forEach(l=>map.removeLayer(l));
+  baseKey=k;baseLayers=BASES[k].l();baseLayers.forEach(l=>l.addTo(map));
+  $$('#bm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  try{localStorage.setItem('lapor-basemap',k)}catch{}
+  kelLayer&&kelLayer.setStyle(landStyle);
+}
+Object.entries(BASES).forEach(([k,v])=>{const b=el('button',{type:'button','data-k':k,'aria-pressed':'false',text:v.n});b.onclick=()=>{setBase(k);toggleBm(false)};$('#bm').append(b)});
+function toggleBm(on){$('#bm').hidden=!on;$('#bmBtn').setAttribute('aria-expanded',on)}
+$('#bmBtn').onclick=()=>toggleBm($('#bm').hidden);
+setBase(baseKey);
+
+const RAMP=['#FFEDD1','#CFB97E','#B89D47','#355E58','#053229'];
+const ramp=t=>RAMP[Math.min(RAMP.length-1,Math.floor(t*RAMP.length*.999))];
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches)};
+function landStyle(f){
+  const plain=baseKey==='polos', onImg=BASES[baseKey].dark;
+  const line=onImg?'#FFEDD1':(isDark()&&plain?'#72B0AB':'#355E58');
+  if(mode==='kel'){
+    const n=f.properties.n||0, max=Math.max(1,...KEL.features.map(x=>x.properties.n||0));
+    return {pane:'kel',color:line,weight:1,opacity:.8,fillColor:n?ramp(n/max):(plain?(isDark()?'#0f3b31':'#FFF8EC'):'#ffffff'),fillOpacity:n?.78:(plain?1:.15)};
+  }
+  return {pane:'kel',color:line,weight:onImg?1.2:.9,opacity:onImg?.85:.6,dashArray:plain?null:'4 3',fillColor:plain?(isDark()?'#0f3b31':'#FFF8EC'):'#ffffff',fillOpacity:plain?1:0};
+}
+
+fetch('kelurahan.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  KEL=j;KEL.features.forEach(f=>{f.bbox=bboxOf(f.geometry.coordinates)});
+  kelLayer=L.geoJSON(KEL,{style:landStyle,pane:'kel',onEachFeature:(f,l)=>{
+    l.bindTooltip(()=>{const p=f.properties;return '<b>'+esc(p.kel)+'</b><br>Kec. '+esc(p.kec)+(mode==='kel'?'<br>'+(p.n||0)+' laporan':'')},{sticky:true,className:'kt',direction:'top'});
+    l.on('click',e=>{if(picking){L.DomEvent.stop(e);setLoc(e.latlng)}});
+  }}).addTo(map);
+  fillSelect($('#fK'),'Semua kecamatan',[...new Set(KEL.features.map(f=>f.properties.kec))].sort().map(k=>[k,k]));
+  refresh();
+}).catch(()=>{$('#legend').textContent='Batas kelurahan gagal dimuat. Muat ulang halaman.'});
+
+function bboxOf(c){let a=[180,90,-180,-90];c.flat(2).forEach(([x,y])=>{a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]});return a}
+function inRing(x,y,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
+function findKel(lat,lng){
+  if(!KEL)return null;
+  for(const f of KEL.features){const b=f.bbox;if(lng<b[0]||lng>b[2]||lat<b[1]||lat>b[3])continue;
+    for(const poly of f.geometry.coordinates){if(inRing(lng,lat,poly[0])&&!poly.slice(1).some(h=>inRing(lng,lat,h)))return f.properties}}
+  return null;
+}
+map.on('click',e=>{toggleBm(false);if(picking)setLoc(e.latlng)});
+
+/* ---------- lokasi saya (GPS) ---------- */
+function gps(forForm){
+  if(!navigator.geolocation){msg('Browser ini tidak mendukung lokasi.',true);return}
+  const btns=[$('#gpsBtn'),$('#locGps')];btns.forEach(b=>b.disabled=true);
+  navigator.geolocation.getCurrentPosition(p=>{
+    btns.forEach(b=>b.disabled=false);
+    const ll=L.latLng(p.coords.latitude,p.coords.longitude);
+    if(meMk)map.removeLayer(meMk);
+    meMk=L.circle(ll,{radius:Math.min(p.coords.accuracy,150),color:'#355E58',weight:1,fillColor:'#72B0AB',fillOpacity:.25}).addTo(map);
+    map.setView(ll,17);
+    if(forForm||picking)setLoc(ll);
+  },err=>{
+    btns.forEach(b=>b.disabled=false);
+    msg(err.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi di browser, atau klik peta.':'Lokasi belum ditemukan. Coba lagi di tempat terbuka, atau klik peta.',true);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+$('#gpsBtn').onclick=()=>gps(false);
+$('#locGps').onclick=()=>gps(true);
+
+/* ---------- mode & legenda ---------- */
+$$('.modes button').forEach(b=>b.onclick=()=>{map.closePopup();mode=b.dataset.mode;$$('.modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));refresh()});
+function legend(){
+  const g=$('#legend');g.replaceChildren();
+  if(mode==='titik'){
+    g.append(el('b',{text:'Status laporan'}));
+    Object.values(ST).forEach(([t,c])=>{const d=el('div');const i=el('i');i.style.background=c;d.append(i,t);g.append(d)});
+  }else if(mode==='panas'){
+    g.append(el('b',{text:'Kepadatan sampah belum bersih'}));
+    const r=el('div',{cls:'ramp'});r.style.background='linear-gradient(90deg,#BCDDDC,#72B0AB,#CFB97E,#FE9179,#c0533d)';
+    g.append(r,el('div',{cls:'rl'},[el('span',{text:'jarang'}),el('span',{text:'padat'})]));
+  }else{
+    const max=KEL?Math.max(0,...KEL.features.map(f=>f.properties.n||0)):0;
+    g.append(el('b',{text:'Jumlah laporan per kelurahan'}));
+    const r=el('div',{cls:'ramp'});r.style.background='linear-gradient(90deg,'+RAMP.join(',')+')';
+    g.append(r,el('div',{cls:'rl'},[el('span',{text:'1'}),el('span',{text:String(Math.max(max,1))})]));
+  }
+}
+
+/* ---------- render ---------- */
+const sorted=()=>reports.slice().sort((a,b)=>b.ts-a.ts);
+function refresh(){
+  const R=sorted();
+  if(KEL){const c={};R.forEach(r=>{if(r.st!=='tolak'&&r.kel)c[r.kel]=(c[r.kel]||0)+1});KEL.features.forEach(f=>f.properties.n=c[f.properties.kel]||0);kelLayer&&kelLayer.setStyle(landStyle)}
+  repLayer.clearLayers();
+  if(heat){map.removeLayer(heat);heat=null}
+  if(mode==='titik'){
+    R.slice().reverse().forEach(r=>{const m=L.circleMarker([r.lat,r.lng],{radius:7+Math.max(0,VOL.findIndex(v=>v[0]===r.vol)),color:'#ffffff',weight:2,fillColor:ST[r.st][1],fillOpacity:r.st==='tolak'?.55:.95});m.on('click',e=>{L.DomEvent.stop(e);openPopup(r.id)});m.addTo(repLayer)});
+  }else if(mode==='panas'&&L.heatLayer){
+    const pts=R.filter(r=>OPEN.includes(r.st)).map(r=>[r.lat,r.lng,volM3(r.vol)>=2?1:.6]);
+    heat=L.heatLayer(pts,{radius:28,blur:22,maxZoom:15,gradient:{.25:'#BCDDDC',.45:'#72B0AB',.65:'#CFB97E',.85:'#FE9179',1:'#c0533d'}}).addTo(map);
+  }
+  legend();kpis(R);renderList(R);renderStats(R);
+}
+function kpis(R){
+  const v=R.filter(r=>r.st!=='tolak');
+  $('#k-total').textContent=v.length;
+  $('#k-open').textContent=v.filter(r=>OPEN.includes(r.st)).length;
+  $('#k-done').textContent=v.filter(r=>r.st==='selesai').length;
+  $('#k-kel').textContent=new Set(v.filter(r=>OPEN.includes(r.st)).map(r=>r.kel).filter(Boolean)).size;
+}
+const fmt=ts=>ts?new Date(ts).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+const badge=st=>{const[t,c,tc]=ST[st];const b=el('span',{cls:'badge',text:t});b.style.background=c;b.style.color=tc;return b};
+const safeUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('data:image/'))?u:null;
+
+function openPopup(id){
+  const r=reports.find(x=>x.id===id);if(!r)return;
+  const box=el('div',{cls:'pp'});
+  const u=safeUrl(r.foto);if(u){const img=el('img',{alt:'Foto laporan'});img.src=u;box.append(img);img.onload=()=>pop.update()}
+  box.append(badge(r.st),el('h3',{text:r.kel||'Di luar batas kelurahan'}),el('div',{cls:'m',text:(r.kec?'Kec. '+r.kec+' · ':'')+fmt(r.ts)}));
+  const d=el('dl');[['Jenis',lab(JENIS,r.jenis)],['Jumlah',lab(VOL,r.vol)],['Lokasi',lab(TIPE,r.tipe)]].forEach(([a,b])=>d.append(el('dt',{text:a}),el('dd',{text:b})));
+  if(r.ket)d.append(el('dt',{text:'Catatan'}),el('dd',{text:r.ket}));
+  if(r.note)d.append(el('dt',{text:'Tindak lanjut'}),el('dd',{text:r.note}));
+  box.append(d);
+  const nav=el('a',{href:'https://www.google.com/maps/dir/?api=1&destination='+r.lat+','+r.lng,target:'_blank',rel:'noopener',text:'Petunjuk arah ke lokasi'});nav.style.fontSize='13px';box.append(nav);
+  if(isAdmin){
+    const a=el('div',{cls:'adm'});
+    const sel=el('select',{'aria-label':'Ubah status'});Object.entries(ST).forEach(([k,[t]])=>{const o=el('option',{value:k,text:t});if(k===r.st)o.selected=true;sel.append(o)});
+    const note=el('input',{type:'text',maxlength:'200',placeholder:'Catatan tindak lanjut (opsional)','aria-label':'Catatan tindak lanjut'});note.value=r.note||'';
+    const save=el('button',{cls:'b-pri',type:'button',text:'Simpan status'});
+    const del=el('button',{cls:'b-del',type:'button',text:'Hapus'});
+    const out=el('div',{cls:'m'});
+    save.onclick=async()=>{save.disabled=true;out.textContent='Menyimpan...';try{await store.setStatus(r.id,sel.value,note.value.trim());openPopup(r.id);return}catch(e){out.textContent=errText(e)}save.disabled=false};
+    let armed=false;del.onclick=async()=>{if(!armed){armed=true;del.textContent='Yakin hapus?';return}del.disabled=true;try{await store.remove(r);map.closePopup()}catch(e){out.textContent=errText(e);del.disabled=false}};
+    a.append(el('b',{text:'Pengelola'}),sel,note,el('div',{cls:'row'},[save,del]),out);box.append(a);
+  }
+  const pop=L.popup({maxWidth:292,autoPanPaddingTopLeft:[20,70],autoPanPaddingBottomRight:[20,20]}).setLatLng([r.lat,r.lng]).setContent(box).openOn(map);
+}
+
+/* ---------- formulir ---------- */
+function chips(box,arr,key){arr.forEach(([k,t])=>{const b=el('button',{type:'button','aria-pressed':'false',text:t});b.onclick=()=>{draft[key]=k;[...box.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};box.append(b)})}
+chips($('#cJenis'),JENIS,'jenis');chips($('#cVol'),VOL,'vol');chips($('#cTipe'),TIPE,'tipe');
+
+function setPicking(on){picking=on;$('#mapw').classList.toggle('picking',on);$('#locBtn').textContent=on?'Batal':(draft.lat?'Ubah di peta':'Pilih di peta')}
+$('#locBtn').onclick=()=>{setPicking(!picking);if(picking&&innerWidth<=900)$('#mapw').scrollIntoView({behavior:'smooth'})};
+function setLoc(ll){
+  const k=findKel(ll.lat,ll.lng);
+  Object.assign(draft,{lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6),kel:k?k.kel:null,kec:k?k.kec:null});
+  if(draftMk)map.removeLayer(draftMk);
+  draftMk=L.circleMarker(ll,{radius:12,color:'#FE9179',weight:3,dashArray:'4 3',fillColor:'#FE9179',fillOpacity:.3}).addTo(map);
+  $('#locT').textContent=k?k.kel:'Di luar batas kelurahan';
+  $('#locS').textContent=(k?'Kec. '+k.kec+' · ':'Periksa kembali titiknya · ')+draft.lat.toFixed(5)+', '+draft.lng.toFixed(5);
+  $('#loc').classList.add('ok');setPicking(false);
+  if(innerWidth<=900)$('#p-lapor').scrollIntoView({behavior:'smooth'});
+}
+setPicking(true);
+
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{draft.blob=await shrink(f,1280,.72);$('#ph').src=URL.createObjectURL(draft.blob);$('#ph').style.display='block';$('#phX').style.display='inline'}
+  catch{msg('Foto tidak bisa dibaca. Coba foto lain.',true)}
+};
+$('#phX').onclick=()=>{draft.blob=null;$('#ph').style.display='none';$('#phX').style.display='none';$('#file').value=''};
+function shrink(file,max,q){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);c.toBlob(b=>b?res(b):rej(),'image/jpeg',q)};i.onerror=rej;i.src=URL.createObjectURL(file)})}
+const toDataUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+function msg(t,err){const m=$('#msg');m.textContent=t;m.className='msg '+(err?'err':'ok')}
+function errText(e){const s=String(e&&(e.message||e.code)||'');if(/row-level security|permission|42501|401|403/i.test(s))return 'Tidak punya izin untuk tindakan ini.';if(/fetch|network/i.test(s))return 'Koneksi bermasalah. Coba lagi.';return 'Gagal tersimpan: '+s.slice(0,120)}
+
+let lastSend=0;
+$('#p-lapor').onsubmit=async e=>{
+  e.preventDefault();
+  if(!draft.lat)return msg('Pilih lokasi di peta dulu.',true);
+  if(!draft.kel)return msg('Titik berada di luar batas Kota Makassar. Pilih ulang lokasinya.',true);
+  if(!draft.jenis)return msg('Pilih jenis sampah.',true);
+  if(!draft.vol)return msg('Pilih perkiraan jumlah sampah.',true);
+  if(!draft.tipe)return msg('Pilih tipe lokasi.',true);
+  if(Date.now()-lastSend<20000)return msg('Tunggu sebentar sebelum mengirim laporan berikutnya.',true);
+  const b=$('#send');b.disabled=true;msg('Mengirim...');
+  try{
+    await store.add({lat:draft.lat,lng:draft.lng,kel:draft.kel,kec:draft.kec,jenis:draft.jenis,vol:draft.vol,tipe:draft.tipe,ket:$('#ket').value.trim().slice(0,400)},draft.blob);
+    lastSend=Date.now();
+    msg('Terima kasih! Laporan Anda sudah masuk.');resetForm();
+  }catch(err){msg(errText(err),true)}
+  b.disabled=false;
+};
+function resetForm(){
+  ['jenis','vol','tipe','lat','lng','kel','kec','blob'].forEach(k=>draft[k]=null);
+  $$('.chips button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  $('#ket').value='';$('#phX').onclick();
+  if(draftMk){map.removeLayer(draftMk);draftMk=null}
+  $('#loc').classList.remove('ok');$('#locT').textContent='Belum dipilih';$('#locS').textContent='Klik peta, atau pakai lokasi Anda saat ini';setPicking(true);
+}
+
+/* ---------- tab ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{
+  $$('.tabs button').forEach(x=>{x.setAttribute('aria-selected',x===b);$('#'+x.getAttribute('aria-controls')).hidden=x!==b});
+  setPicking(b.id==='t-lapor'&&!draft.lat);
+});
+
+/* ---------- daftar ---------- */
+function fillSelect(s,all,arr){s.replaceChildren(el('option',{value:'',text:all}),...arr.map(([k,t])=>el('option',{value:k,text:t})))}
+fillSelect($('#fS'),'Semua status',Object.entries(ST).map(([k,[t]])=>[k,t]));
+fillSelect($('#fJ'),'Semua jenis',JENIS);
+fillSelect($('#fK'),'Semua kecamatan',[]);
+['#fS','#fJ','#fK'].forEach(s=>$(s).onchange=()=>renderList(sorted()));
+function filtered(R){const s=$('#fS').value,j=$('#fJ').value,k=$('#fK').value;return R.filter(r=>(!s||r.st===s)&&(!j||r.jenis===j)&&(!k||r.kec===k))}
+function renderList(R){
+  const F=filtered(R),box=$('#list');box.replaceChildren();
+  if(!F.length){box.append(el('div',{cls:'empty',text:R.length?'Tidak ada laporan yang cocok dengan filter.':'Belum ada laporan. Jadilah pelapor pertama lewat tab Lapor.'}));return}
+  F.slice(0,300).forEach(r=>{
+    const th=el('div',{cls:'th'});const u=safeUrl(r.foto);if(u){const i=el('img',{alt:'',loading:'lazy'});i.src=u;th.append(i)}else th.textContent='tanpa foto';
+    const it=el('button',{cls:'item',type:'button'},[th,el('div',{},[el('b',{text:r.kel||'-'}),el('div',{cls:'m',text:lab(JENIS,r.jenis)+' · '+lab(VOL,r.vol)}),el('div',{cls:'m',text:fmt(r.ts)}),badge(r.st)])]);
+    it.onclick=()=>{if(mode!=='titik')$('.modes button[data-mode=titik]').click();map.setView([r.lat,r.lng],17);openPopup(r.id);if(innerWidth<=900)$('#mapw').scrollIntoView({behavior:'smooth'})};
+    box.append(it);
+  });
+}
+
+/* ---------- statistik ---------- */
+function bars(id,rows,hl){const b=$('#'+id);b.replaceChildren();const max=Math.max(1,...rows.map(r=>r[1]));
+  if(!rows.length){b.append(el('p',{cls:'note',text:'Belum ada data.'}));return}
+  rows.forEach(([t,n],i)=>{const fl=el('div',{cls:'fl'});fl.style.width=(n/max*100)+'%';b.append(el('div',{cls:'bar'+(hl&&i===0?' hl':'')},[el('span',{text:t}),el('div',{cls:'tr'},[fl]),el('span',{cls:'n',text:String(n)})]))})}
+const count=(R,f)=>{const c={};R.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+function renderStats(R){
+  const v=R.filter(r=>r.st!=='tolak'),done=v.filter(r=>r.st==='selesai');
+  $('#s-done').textContent=v.length?Math.round(done.length/v.length*100)+'%':'0%';
+  $('#s-vol').textContent=v.filter(r=>OPEN.includes(r.st)).reduce((s,r)=>s+volM3(r.vol),0).toLocaleString('id-ID',{maximumFractionDigits:1})+' m³';
+  $('#s-week').textContent=v.filter(r=>r.ts>Date.now()-7*864e5).length;
+  const tt=done.filter(r=>r.stTs&&r.stTs>r.ts).map(r=>(r.stTs-r.ts)/864e5);
+  $('#s-time').textContent=tt.length?(tt.reduce((a,b)=>a+b,0)/tt.length).toLocaleString('id-ID',{maximumFractionDigits:1}):'–';
+  bars('b-kec',count(v,r=>r.kec),true);
+  bars('b-kel',count(v,r=>r.kel).slice(0,8),true);
+  bars('b-jen',count(v,r=>lab(JENIS,r.jenis)));
+  bars('b-tip',count(v,r=>lab(TIPE,r.tipe)));
+  bars('b-sta',Object.entries(ST).map(([k,[t]])=>[t,R.filter(r=>r.st===k).length]).filter(x=>x[1]));
+}
+
+/* ---------- ekspor ---------- */
+function rowsOut(){return filtered(sorted()).map(r=>({id:r.id,tanggal:new Date(r.ts).toISOString(),kelurahan:r.kel,kecamatan:r.kec,jenis:lab(JENIS,r.jenis),jumlah:lab(VOL,r.vol),volume_m3:volM3(r.vol),tipe_lokasi:lab(TIPE,r.tipe),keterangan:r.ket||'',status:ST[r.st][0],tindak_lanjut:r.note||'',foto:(r.foto||'').startsWith('https://')?r.foto:'',lat:r.lat,lng:r.lng}))}
+function save(name,text,type){const a=el('a',{download:name});a.href=URL.createObjectURL(new Blob([text],{type}));document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('#dGeo').onclick=()=>save('laporan-sampah-makassar.geojson',JSON.stringify({type:'FeatureCollection',features:rowsOut().map(({lat,lng,...p})=>({type:'Feature',properties:p,geometry:{type:'Point',coordinates:[lng,lat]}}))}),'application/geo+json');
+$('#dCsv').onclick=()=>{const R=rowsOut();const h=R.length?Object.keys(R[0]):['id'];const q=v=>{const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};save('laporan-sampah-makassar.csv','﻿'+[h.join(','),...R.map(r=>h.map(k=>q(r[k])).join(','))].join('\n'),'text/csv')};
+
+/* ---------- QR & pengelola ---------- */
+$('#qrBtn').onclick=()=>{const u=location.href.split('#')[0];$('#qr').replaceChildren();if(window.QRCode)new QRCode($('#qr'),{text:u,width:220,height:220,colorDark:'#053229',colorLight:'#ffffff'});$('#qrUrl').textContent=u;$('#dlgQr').showModal()};
+$('#qrClose').onclick=()=>$('#dlgQr').close();
+$('#admClose').onclick=()=>$('#dlgAdm').close();
+$('#admBtn').onclick=()=>{
+  if(isAdmin&&store.signOut){store.signOut();return}
+  $('#admMsg').textContent=store.kind==='demo'?'Mode demo: tombol ini langsung mengaktifkan kontrol pengelola untuk dicoba.':'Akun pengelola dibuat oleh admin di Supabase.';
+  $('#admIn').hidden=store.kind==='demo';$('#dlgAdm').showModal();
+};
+$('#admForm').onsubmit=async e=>{
+  e.preventDefault();$('#admGo').disabled=true;$('#admMsg').textContent='Memeriksa...';
+  try{await store.signIn($('#aEmail').value.trim(),$('#aPass').value);$('#dlgAdm').close()}
+  catch(err){$('#admMsg').textContent=err.message||'Gagal masuk.'}
+  $('#admGo').disabled=false;
+};
+function setAdmin(on){isAdmin=on;$('#admBtn').textContent=on?'Keluar pengelola':'Masuk pengelola';map.closePopup()}
+
+/* ---------- penyimpanan ---------- */
+const VALID_ST=Object.keys(ST);
+function norm(x){
+  if(!x||typeof x.lat!=='number'||typeof x.lng!=='number'||!isFinite(x.lat)||!isFinite(x.lng))return null;
+  return {id:String(x.id),lat:x.lat,lng:x.lng,kel:x.kelurahan||null,kec:x.kecamatan||null,jenis:x.jenis,vol:x.volume,tipe:x.tipe,ket:typeof x.keterangan==='string'?x.keterangan:'',foto:x.foto_url||null,st:VALID_ST.includes(x.status)?x.status:'baru',note:typeof x.catatan==='string'?x.catatan:'',ts:Date.parse(x.created_at)||0,stTs:x.status_at?Date.parse(x.status_at):null};
+}
+const toRow=(r,foto)=>({lat:r.lat,lng:r.lng,kelurahan:r.kel,kecamatan:r.kec,jenis:r.jenis,volume:r.vol,tipe:r.tipe,keterangan:r.ket||null,foto_url:foto||null});
+
+function supabaseStore(){
+  const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  const bucket=CFG.BUCKET_FOTO||'foto';
+  let t=null;
+  async function load(){
+    const {data,error}=await sb.from('laporan').select('*').order('created_at',{ascending:false}).limit(3000);
+    if(error){note('Data laporan gagal dimuat: '+error.message);return}
+    note('');reports=data.map(norm).filter(Boolean);refresh();
+  }
+  async function checkAdmin(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){setAdmin(false);return}
+    const {data}=await sb.from('pengelola').select('user_id').eq('user_id',session.user.id).maybeSingle();
+    setAdmin(!!data);
+  }
+  return {kind:'supabase',
+    async init(){
+      await load();await checkAdmin();
+      sb.channel('laporan').on('postgres_changes',{event:'*',schema:'public',table:'laporan'},()=>{clearTimeout(t);t=setTimeout(load,400)}).subscribe();
+      sb.auth.onAuthStateChange(()=>checkAdmin());
+    },
+    async add(r,blob){
+      let foto=null;
+      if(blob){
+        const d=new Date(),path=d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+crypto.randomUUID()+'.jpg';
+        const up=await sb.storage.from(bucket).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+        if(!up.error)foto=sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+      }
+      const {error}=await sb.from('laporan').insert(toRow(r,foto));
+      if(error)throw error;
+      await load();
+    },
+    async setStatus(id,s,n){const {error}=await sb.from('laporan').update({status:s,catatan:n||null,status_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await load()},
+    async remove(r){const {error}=await sb.from('laporan').delete().eq('id',r.id);if(error)throw error;await load()},
+    async signIn(email,pass){const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw new Error('Email atau kata sandi salah.');await checkAdmin();if(!isAdmin)throw new Error('Akun ini belum terdaftar sebagai pengelola.')},
+    async signOut(){await sb.auth.signOut();setAdmin(false)}
+  };
+}
+function demoStore(){
+  const K='lapor-sampah-demo-v1';
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch{return []}};
+  const write=a=>{try{localStorage.setItem(K,JSON.stringify(a))}catch{}};
+  let rows=read();
+  const sync=()=>{reports=rows.map(norm).filter(Boolean);refresh()};
+  return {kind:'demo',
+    async init(){sync()},
+    async add(r,blob){let foto=null;if(blob){try{foto=await toDataUrl(await shrink(blob,640,.6))}catch{}}
+      rows.push({...toRow(r,foto),id:'demo-'+Date.now(),status:'baru',catatan:null,created_at:new Date().toISOString(),status_at:null});write(rows);sync()},
+    async setStatus(id,s,n){rows=rows.map(x=>x.id===id?{...x,status:s,catatan:n||null,status_at:new Date().toISOString()}:x);write(rows);sync()},
+    async remove(r){rows=rows.filter(x=>x.id!==r.id);write(rows);sync()},
+    async signIn(){setAdmin(true)},
+    async signOut(){setAdmin(false)}
+  };
+}
+function note(t){const n=$('#modeNote');n.textContent=t;n.hidden=!t}
+
+const ready=CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase;
+store=ready?supabaseStore():demoStore();
+if(!ready)$('#demo').hidden=false;
+store.init().catch(e=>note('Data laporan gagal dimuat. '+(e&&e.message||'')));
+
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>kelLayer&&kelLayer.setStyle(landStyle));
+refresh();
+}
+</script>
+</body>
+</html>

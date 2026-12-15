@@ -12,7 +12,8 @@ var map = new ol.Map({
 });
 
 //initial view - epsg:3857 coordinates if not "Match project CRS"
-map.getView().fit([13255304.821483, -583406.733620, 13307564.594982, -554376.223421], map.getSize());
+// Tampilan awal: daratan Kota Makassar (pulau-pulau Sangkarrang terlihat saat diperkecil)
+map.getView().fit([13285176.92, -583274.41, 13307496.01, -563667.25], {size: map.getSize(), padding: [20, 20, 20, 20]});
 
 //change cursor
 function pointerOnFeature(evt) {
@@ -187,9 +188,9 @@ function createPopupField(currentFeature, currentFeatureKeys, layer) {
 				if (/\.(gif|jpg|jpeg|tif|tiff|png|avif|webp|svg)$/i.test(fieldValue)) {
 					popupField += (fieldValue != null ? '<img src="images/' + fieldValue.replace(/[\\\/:]/g, '_').trim() + '" /></td>' : '');
 				} else if (/\.(mp4|webm|ogg|avi|mov|flv)$/i.test(fieldValue)) {
-					popupField += (fieldValue != null ? '<video controls><source src="images/' + fieldValue.replace(/[\\\/:]/g, '_').trim() + '" type="video/mp4">Il tuo browser non supporta il tag video.</video></td>' : '');
+					popupField += (fieldValue != null ? '<video controls><source src="images/' + fieldValue.replace(/[\\\/:]/g, '_').trim() + '" type="video/mp4">Browser Anda tidak mendukung video.</video></td>' : '');
 				} else if (/\.(mp3|wav|ogg|aac|flac)$/i.test(fieldValue)) {
-                    popupField += (fieldValue != null ? '<audio controls><source src="images/' + fieldValue.replace(/[\\\/:]/g, '_').trim() + '" type="audio/mpeg">Il tuo browser non supporta il tag audio.</audio></td>' : '');
+                    popupField += (fieldValue != null ? '<audio controls><source src="images/' + fieldValue.replace(/[\\\/:]/g, '_').trim() + '" type="audio/mpeg">Browser Anda tidak mendukung audio.</audio></td>' : '');
                 } else {
 					popupField += (fieldValue != null ? autolinker.link(fieldValue.toLocaleString()) + '</td>' : '');
 				}
@@ -506,7 +507,7 @@ var bottomRightContainerDiv = document.getElementById('bottom-right-container')
 
 	const geolocateButton = document.createElement('button');
 	geolocateButton.className = 'geolocate-button fa fa-map-marker';
-	geolocateButton.title = 'Geolocalizza';
+	geolocateButton.title = 'Lokasi saya';
 
 	const geolocateControl = document.createElement('div');
 	geolocateControl.className = 'ol-unselectable ol-control geolocate';
@@ -568,7 +569,7 @@ let measuring = false;
 
 	const measureButton = document.createElement('button');
 	measureButton.className = 'measure-button fas fa-ruler';
-	measureButton.title = 'Measure';
+	measureButton.title = 'Ukur jarak';
 
 	const measureControl = document.createElement('div');
 	measureControl.className = 'ol-unselectable ol-control measure-control';
@@ -607,7 +608,7 @@ let measuring = false;
         }
         if (measuring) {
             /** @type {string} */
-            var helpMsg = 'Click to start drawing';
+            var helpMsg = 'Klik untuk mulai mengukur';
             if (sketch) {
                 var geom = (sketch.getGeometry());
                 if (geom instanceof ol.geom.Polygon) {
@@ -680,7 +681,7 @@ let measuring = false;
 	 * Message to show when the user is drawing a line.
 	 * @type {string}
 	 */
-	var continueLineMsg = 'Click to continue drawing the line';
+	var continueLineMsg = 'Klik untuk melanjutkan garis, klik ganda untuk selesai';
 
 
 
@@ -1049,7 +1050,7 @@ let measuring = false;
   var containers = new Photon.Search({
     resultsHandler: myHandler,
     onSelected: onSelected,
-    placeholder: "Search an address",
+    placeholder: "Cari alamat atau tempat",
     formatResult: formatResult,
     //url: API_URL + "/search/?",
     url: url["Nominatim OSM"],
@@ -1103,7 +1104,7 @@ let measuring = false;
 //layerswitcher
 
 var layerSwitcher = new ol.control.LayerSwitcher({
-    tipLabel: "Layers",
+    tipLabel: "Daftar layer",
     target: 'top-right-container'
 });
 map.addControl(layerSwitcher);

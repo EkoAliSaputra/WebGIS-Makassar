@@ -7,7 +7,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
     switch(valueStr) {
         case 'Biringkanaya':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(23,230,103,0.47843137254901963)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(23,230,103,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -16,7 +16,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Bontoala':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(171,53,200,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(171,53,200,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -25,7 +25,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Kepulauan Sangkarrang':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(41,110,208,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(41,110,208,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -34,7 +34,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Makassar':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(238,80,143,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(238,80,143,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -43,7 +43,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Mamajang':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(213,97,24,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(213,97,24,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -52,7 +52,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Manggala':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(54,230,51,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(54,230,51,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -61,7 +61,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Mariso':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(172,135,229,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(172,135,229,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -70,7 +70,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Panakkukang':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(97,97,234,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(97,97,234,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -79,7 +79,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Rappocini':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(196,234,27,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(196,234,27,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -88,7 +88,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Tallo':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(107,225,199,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(107,225,199,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -97,7 +97,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Tamalanrea':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(237,195,44,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(237,195,44,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -106,7 +106,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Tamalate':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(220,86,193,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(220,86,193,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -115,7 +115,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Ujung Pandang':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(212,81,81,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(212,81,81,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -124,7 +124,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Ujung Tanah':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(144,214,93,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(144,214,93,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -133,7 +133,7 @@ function categories_BATAS_ADMINISTRASI_AR_1(feature, value, size, resolution, la
 
         case 'Wajo':
             return [ new ol.style.Style({
-        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 0.988}),fill: new ol.style.Fill({color: 'rgba(100,199,221,1.0)'}),
+        stroke: new ol.style.Stroke({color: 'rgba(35,35,35,1.0)', lineDash: null, lineCap: 'butt', lineJoin: 'miter', width: 1.2}),fill: new ol.style.Fill({color: 'rgba(100,199,221,0.55)'}),
         text: createTextStyle(feature, resolution, labelText, labelFont,
                               labelFill, placement, bufferColor,
                               bufferWidth, textAlign, offsetX, offsetY, overflow, repeat)
@@ -149,17 +149,19 @@ var style_BATAS_ADMINISTRASI_AR_1 = function(feature, resolution){
     
     var labelText = ""; 
     var value = feature.get("KECAMATAN");
-    var labelFont = "10.4px \'Open Sans\', sans-serif";
+    var labelFont = "600 11px \'Open Sans\', Arial, sans-serif";
     var labelFill = "#323232";
-    var bufferColor = "#f49696";
+    var bufferColor = "rgba(255,255,255,0.85)";
     var bufferWidth = 3.0;
-    var textAlign = 'left';
-    var offsetX = 8;
-    var offsetY = 3;
+    var textAlign = 'center';
+    var offsetX = 0;
+    var offsetY = 0;
     var overflow = false;
     var repeat = 0;
     var placement = 'point';
-    if (feature.get("KELURAHAN") !== null) {
+    // Label kelurahan hanya tampil saat cukup diperbesar (sekitar zoom 14 ke atas)
+    // agar peta tidak penuh tumpukan teks pada skala kota.
+    if (feature.get("KELURAHAN") !== null && resolution < 10) {
         labelText = String(feature.get("KELURAHAN"));
     }
     
